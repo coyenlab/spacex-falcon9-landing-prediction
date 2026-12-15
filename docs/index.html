@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will the SpaceX Falcon 9 first stage land?</title>
+<meta name="description" content="Interactive summary of a data science project predicting SpaceX Falcon 9 first-stage landings.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f6f7f9;
+    --surface-1: #ffffff;
+    --border: #e3e6eb;
+    --grid: #eceef2;
+    --text-primary: #191919;
+    --text-secondary: #5c6370;
+    --landed: #257de0;
+    --not-landed: #f47230;
+    --muted-bar: #9dc8f7;
+    --baseline: #8a919c;
+    --accent: #1b64be;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface-0: #111214;
+      --surface-1: #191919;
+      --border: #2c2f34;
+      --grid: #2a2c30;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --landed: #338ced;
+      --not-landed: #e76624;
+      --muted-bar: #1b64be;
+      --baseline: #8a8f97;
+      --accent: #6aabf1;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface-0); color: var(--text-primary);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
+  header p.kicker { margin: 0 0 8px; color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  header p.lede { font-size: 18px; color: var(--text-secondary); max-width: 760px; margin: 0; }
+  header .links { margin-top: 16px; font-size: 15px; }
+  a { color: var(--accent); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 32px 0 8px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi .num { font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .kpi .lbl { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+  section.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 22px 22px 14px; margin-top: 24px; }
+  section.card h2 { font-size: 20px; margin: 0 0 4px; }
+  section.card p.take { margin: 0 0 12px; color: var(--text-secondary); font-size: 15px; max-width: 820px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .grid2 section.card { margin-top: 24px; }
+  .chart { width: 100%; height: 340px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 6px 0 10px; font-size: 14px; }
+  .filters label { color: var(--text-secondary); }
+  select, input[type=number] {
+    font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-0);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
+  }
+  input[type=number] { width: 92px; }
+  .readout { margin-left: auto; font-weight: 600; }
+  details { margin: 6px 0 4px; font-size: 14px; color: var(--text-secondary); }
+  details summary { cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; color: var(--text-primary); }
+  th, td { border-bottom: 1px solid var(--border); padding: 4px 12px 4px 0; text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-scroll { max-height: 260px; overflow: auto; }
+  footer { margin-top: 32px; font-size: 13px; color: var(--text-secondary); }
+  footer p { margin: 6px 0; }
+  @media (max-width: 760px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">Data science project</p>
+    <h1>Will the SpaceX Falcon 9 first stage land?</h1>
+    <p class="lede">SpaceX prices a Falcon 9 launch at about $62M, against $165M+ elsewhere, mostly because it reuses the first stage.
+      I collected 90 Falcon 9 launches (2010–2020), explored what drives a successful landing, and trained classifiers to predict it.</p>
+    <p class="links"><a href="https://github.com/coyenlab/spacex-falcon9-landing-prediction">Code and notebooks on GitHub</a></p>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><div class="num">90</div><div class="lbl">Falcon 9 launches, 2010–2020</div></div>
+    <div class="kpi"><div class="num">66.7%</div><div class="lbl">first stages landed (60 of 90)</div></div>
+    <div class="kpi"><div class="num">0% → 90%</div><div class="lbl">landing rate, 2013 vs. 2019</div></div>
+    <div class="kpi"><div class="num">83.3%</div><div class="lbl">best test accuracy, vs. 66.7% for always guessing “landed”</div></div>
+  </div>
+
+  <section class="card">
+    <h2>Landings became routine within five years</h2>
+    <p class="take">No first stage landed before 2014. By 2017, 83% did, and 90% in 2019. Experience, not a single variable, explains most of the change.</p>
+    <div id="year" class="chart" role="img" aria-label="Line chart of landing success rate by year, rising from 0% in 2010 to 2013 to 90% in 2019."></div>
+    <details><summary>Data table</summary><table id="year-table"></table></details>
+  </section>
+
+  <section class="card">
+    <h2>Explore payload and launch site</h2>
+    <p class="take">Each dot is one launch from the dashboard dataset (56 launches, 2010–2018). Filter by site or payload range; hover a dot for its booster.</p>
+    <div class="filters">
+      <label for="site">Launch site</label>
+      <select id="site">
+        <option value="ALL">All sites</option>
+      </select>
+      <label for="pmin">Payload (kg)</label>
+      <input id="pmin" type="number" min="0" max="10000" step="500" value="0" aria-label="Minimum payload in kg">
+      <span>to</span>
+      <input id="pmax" type="number" min="0" max="10000" step="500" value="10000" aria-label="Maximum payload in kg">
+      <span class="readout" id="readout"></span>
+    </div>
+    <div id="scatter" class="chart" style="height:320px" role="img" aria-label="Scatter of payload mass against landing outcome for each launch, filterable by site and payload."></div>
+    <details><summary>Data table</summary><div class="table-scroll"><table id="scatter-table"></table></div></details>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>GTO is the hardest common orbit</h2>
+      <p class="take">Hatched bars rest on a single launch, so their 0% and 100% say little.</p>
+      <div id="orbit" class="chart" style="height:380px" role="img" aria-label="Bar chart of landing success rate by orbit with launch counts."></div>
+      <details><summary>Data table</summary><table id="orbit-table"></table></details>
+    </section>
+    <section class="card">
+      <h2>Models beat the baseline, not each other</h2>
+      <p class="take">Three models get 15 of 18 test launches right. The decision tree gets 14. One launch apart is too close to call.</p>
+      <div id="models" class="chart" style="height:380px" role="img" aria-label="Bar chart of test accuracy per model with cross-validation accuracy markers and a 66.7% baseline."></div>
+      <details><summary>Data table</summary><table id="model-table"></table></details>
+    </section>
+  </div>
+
+  <footer>
+    <p><strong>Data.</strong> Yearly, orbit and model figures use the 90-launch course dataset (SpaceX REST API). The explorer uses the 56-launch dashboard file, which labels controlled ocean landings as not landed and marks flight 19 (CRS-7, lost in flight) as landed; it is shown as published.</p>
+    <p><strong>Sources.</strong> SpaceX REST API v4; Wikipedia, “List of Falcon 9 and Falcon Heavy launches” (9 June 2021 revision); IBM Skills Network Applied Data Science Capstone datasets.</p>
+    <p>Charts: Plotly.js. Built as part of the IBM Data Science Professional Certificate.</p>
+  </footer>
+</main>
+
+<script>
+const LAUNCHES = [{"f": 1, "s": "CCAFS LC-40", "c": 0, "m": 0.0, "b": "F9 v1.0 B0003", "v": "v1.0"}, {"f": 2, "s": "CCAFS LC-40", "c": 0, "m": 0.0, "b": "F9 v1.0 B0004", "v": "v1.0"}, {"f": 3, "s": "CCAFS LC-40", "c": 0, "m": 525.0, "b": "F9 v1.0 B0005", "v": "v1.0"}, {"f": 4, "s": "CCAFS LC-40", "c": 0, "m": 500.0, "b": "F9 v1.0 B0006", "v": "v1.0"}, {"f": 5, "s": "CCAFS LC-40", "c": 0, "m": 677.0, "b": "F9 v1.0 B0007", "v": "v1.0"}, {"f": 7, "s": "CCAFS LC-40", "c": 0, "m": 3170.0, "b": "F9 v1.1", "v": "v1.1"}, {"f": 8, "s": "CCAFS LC-40", "c": 0, "m": 3325.0, "b": "F9 v1.1", "v": "v1.1"}, {"f": 9, "s": "CCAFS LC-40", "c": 0, "m": 2296.0, "b": "F9 v1.1", "v": "v1.1"}, {"f": 10, "s": "CCAFS LC-40", "c": 0, "m": 1316.0, "b": "F9 v1.1", "v": "v1.1"}, {"f": 11, "s": "CCAFS LC-40", "c": 0, "m": 4535.0, "b": "F9 v1.1", "v": "v1.1"}, {"f": 12, "s": "CCAFS LC-40", "c": 0, "m": 4428.0, "b": "F9 v1.1 B1011", "v": "v1.1"}, {"f": 13, "s": "CCAFS LC-40", "c": 0, "m": 2216.0, "b": "F9 v1.1 B1010", "v": "v1.1"}, {"f": 14, "s": "CCAFS LC-40", "c": 0, "m": 2395.0, "b": "F9 v1.1 B1012", "v": "v1.1"}, {"f": 15, "s": "CCAFS LC-40", "c": 0, "m": 570.0, "b": "F9 v1.1 B1013", "v": "v1.1"}, {"f": 16, "s": "CCAFS LC-40", "c": 0, "m": 4159.0, "b": "F9 v1.1 B1014", "v": "v1.1"}, {"f": 17, "s": "CCAFS LC-40", "c": 0, "m": 1898.0, "b": "F9 v1.1 B1015", "v": "v1.1"}, {"f": 18, "s": "CCAFS LC-40", "c": 0, "m": 4707.0, "b": "F9 v1.1 B1016", "v": "v1.1"}, {"f": 19, "s": "CCAFS LC-40", "c": 1, "m": 1952.0, "b": "F9 v1.1 B1018", "v": "v1.1"}, {"f": 20, "s": "CCAFS LC-40", "c": 1, "m": 2034.0, "b": "F9 FT B1019", "v": "FT"}, {"f": 22, "s": "CCAFS LC-40", "c": 0, "m": 5271.0, "b": "F9 FT B1020", "v": "FT"}, {"f": 23, "s": "CCAFS LC-40", "c": 1, "m": 3136.0, "b": "F9 FT B1021.1", "v": "FT"}, {"f": 24, "s": "CCAFS LC-40", "c": 1, "m": 4696.0, "b": "F9 FT B1022", "v": "FT"}, {"f": 25, "s": "CCAFS LC-40", "c": 1, "m": 3100.0, "b": "F9 FT B1023.1", "v": "FT"}, {"f": 26, "s": "CCAFS LC-40", "c": 0, "m": 3600.0, "b": "F9 FT B1024", "v": "FT"}, {"f": 27, "s": "CCAFS LC-40", "c": 1, "m": 2257.0, "b": "F9 FT B1025.1", "v": "FT"}, {"f": 28, "s": "CCAFS LC-40", "c": 1, "m": 4600.0, "b": "F9 FT B1026", "v": "FT"}, {"f": 6, "s": "VAFB SLC-4E", "c": 0, "m": 500.0, "b": "F9 v1.1 B1003", "v": "v1.1"}, {"f": 21, "s": "VAFB SLC-4E", "c": 0, "m": 553.0, "b": "F9 v1.1 B1017", "v": "v1.1"}, {"f": 29, "s": "VAFB SLC-4E", "c": 1, "m": 9600.0, "b": "F9 FT B1029.1", "v": "FT"}, {"f": 37, "s": "VAFB SLC-4E", "c": 1, "m": 9600.0, "b": "F9 FT B1036.1", "v": "FT"}, {"f": 40, "s": "VAFB SLC-4E", "c": 1, "m": 475.0, "b": "F9 FT B1038.1", "v": "FT"}, {"f": 42, "s": "VAFB SLC-4E", "c": 1, "m": 9600.0, "b": "F9 B4 B1041.1", "v": "B4"}, {"f": 46, "s": "VAFB SLC-4E", "c": 0, "m": 9600.0, "b": "F9 FT B1036.2", "v": "FT"}, {"f": 49, "s": "VAFB SLC-4E", "c": 0, "m": 2150.0, "b": "F9 FT B1038.2", "v": "FT"}, {"f": 51, "s": "VAFB SLC-4E", "c": 0, "m": 9600.0, "b": "F9 B4 B1041.2", "v": "B4"}, {"f": 55, "s": "VAFB SLC-4E", "c": 0, "m": 6460.0, "b": "F9 B4 B1043.2", "v": "B4"}, {"f": 30, "s": "KSC LC-39A", "c": 1, "m": 2490.0, "b": "F9 FT B1031.1", "v": "FT"}, {"f": 31, "s": "KSC LC-39A", "c": 0, "m": 5600.0, "b": "F9 FT B1030", "v": "FT"}, {"f": 32, "s": "KSC LC-39A", "c": 1, "m": 5300.0, "b": "F9 FT B1021.2", "v": "FT"}, {"f": 33, "s": "KSC LC-39A", "c": 1, "m": 3696.65, "b": "F9 FT B1032.1", "v": "FT"}, {"f": 34, "s": "KSC LC-39A", "c": 0, "m": 6070.0, "b": "F9 FT B1034", "v": "FT"}, {"f": 35, "s": "KSC LC-39A", "c": 1, "m": 2708.0, "b": "F9 FT B1035.1", "v": "FT"}, {"f": 36, "s": "KSC LC-39A", "c": 1, "m": 3669.0, "b": "F9 FT B1029.2", "v": "FT"}, {"f": 38, "s": "KSC LC-39A", "c": 0, "m": 6761.0, "b": "F9 FT B1037", "v": "FT"}, {"f": 39, "s": "KSC LC-39A", "c": 1, "m": 3310.0, "b": "F9 B4 B1039.1", "v": "B4"}, {"f": 41, "s": "KSC LC-39A", "c": 1, "m": 4990.0, "b": "F9 B4 B1040.1", "v": "B4"}, {"f": 43, "s": "KSC LC-39A", "c": 1, "m": 5200.0, "b": "F9 FT B1031.2", "v": "FT"}, {"f": 44, "s": "KSC LC-39A", "c": 1, "m": 3500.0, "b": "F9 B4 B1042.1", "v": "B4"}, {"f": 54, "s": "KSC LC-39A", "c": 1, "m": 3600.0, "b": "F9 B5 B1046.1", "v": "B5"}, {"f": 45, "s": "CCAFS SLC-40", "c": 1, "m": 2205.0, "b": "F9 FT B1035.2", "v": "FT"}, {"f": 47, "s": "CCAFS SLC-40", "c": 1, "m": 3696.65, "b": "F9 B4 B1043.1", "v": "B4"}, {"f": 48, "s": "CCAFS SLC-40", "c": 0, "m": 4230.0, "b": "F9 FT B1032.2", "v": "FT"}, {"f": 50, "s": "CCAFS SLC-40", "c": 0, "m": 6092.0, "b": "F9 B4 B1044", "v": "B4"}, {"f": 52, "s": "CCAFS SLC-40", "c": 0, "m": 2647.0, "b": "F9 B4 B1039.2", "v": "B4"}, {"f": 53, "s": "CCAFS SLC-40", "c": 1, "m": 362.0, "b": "F9 B4 B1045.1", "v": "B4"}, {"f": 56, "s": "CCAFS SLC-40", "c": 0, "m": 5384.0, "b": "F9 B4 B1040.2", "v": "B4"}];
+const YEARS = {x:["2010","2012","2013","2014","2015","2016","2017","2018","2019","2020"],
+               y:[0,0,0,0.333,0.333,0.625,0.833,0.611,0.900,0.842]};
+const ORBITS = [ // [orbit, landed, launches]
+  ["VLEO",12,14],["LEO",5,7],["PO",6,9],["MEO",2,3],["ISS",13,21],["GTO",14,27],
+  ["SSO",5,5],["ES-L1",1,1],["GEO",1,1],["HEO",1,1],["SO",0,1]];
+const MODELS = [ // [model, cv, test, correct]
+  ["Logistic regression",0.846,0.833,15],["SVM",0.848,0.833,15],["KNN",0.848,0.833,15],["Decision tree",0.889,0.778,14]];
+const BASELINE = 0.667;
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = v => (v*100).toFixed(1).replace(/\.0$/,"") + "%";
+function base(extra) {
+  const t = css("--text-primary"), s = css("--text-secondary"), g = css("--grid");
+  return Object.assign({
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: {family: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif", size: 13, color: s},
+    margin: {l: 56, r: 16, t: 10, b: 44},
+    hoverlabel: {bgcolor: css("--surface-1"), bordercolor: css("--border"), font: {color: t, size: 13}},
+    xaxis: {gridcolor: g, zeroline: false, linecolor: g, tickfont: {color: s}},
+    yaxis: {gridcolor: g, zeroline: false, linecolor: g, tickfont: {color: s}},
+    showlegend: false
+  }, extra);
+}
+const CFG = {displayModeBar: false, responsive: true};
+
+function fillTable(id, head, rows) {
+  const el = document.getElementById(id);
+  el.innerHTML = "<thead><tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map(c => `<td class="${typeof c === "number" ? "n" : ""}">${c}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+
+function drawYear() {
+  const L = css("--landed"), s = css("--text-secondary");
+  Plotly.react("year", [{
+    x: YEARS.x, y: YEARS.y, type: "scatter", mode: "lines+markers",
+    line: {color: L, width: 2}, marker: {color: L, size: 9, line: {color: css("--surface-1"), width: 2}},
+    hovertemplate: "%{x}: %{y:.0%} landed<extra></extra>"
+  }], base({
+    xaxis: Object.assign(base().xaxis, {type: "category", showgrid: false}),
+    yaxis: Object.assign(base().yaxis, {range: [-0.04, 1.04], tickformat: ".0%", dtick: 0.25}),
+    hovermode: "x",
+    annotations: [
+      {x: "2019", y: 0.9, text: "90%", showarrow: false, yshift: 16, font: {color: css("--text-primary"), size: 13}},
+      {x: "2020", y: 0.842, text: "2020: to mid-Nov", showarrow: false, yshift: -20, font: {color: s, size: 12}}
+    ]
+  }), CFG);
+  fillTable("year-table", ["Year", "Landing rate"], YEARS.x.map((y, i) => [y, pct(YEARS.y[i])]));
+}
+
+const SITES = [...new Set(LAUNCHES.map(d => d.s))].sort();
+const siteSel = document.getElementById("site");
+SITES.forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = s; siteSel.appendChild(o); });
+
+function jitter(i) { const x = Math.sin(i * 12.9898) * 43758.5453; return (x - Math.floor(x) - 0.5) * 0.32; }
+
+function drawScatter() {
+  const site = siteSel.value;
+  let lo = +document.getElementById("pmin").value || 0, hi = +document.getElementById("pmax").value;
+  if (isNaN(hi)) hi = 10000;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  const rows = LAUNCHES.filter(d => (site === "ALL" || d.s === site) && d.m >= lo && d.m <= hi);
+  const traces = [[1, "Landed", css("--landed")], [0, "Not landed", css("--not-landed")]].map(([c, name, col]) => {
+    const r = rows.filter(d => d.c === c);
+    return {
+      name, type: "scatter", mode: "markers",
+      x: r.map(d => d.m), y: r.map(d => c + jitter(d.f)),
+      customdata: r.map(d => [d.f, d.b, d.s, name]),
+      marker: {color: col, size: 10, line: {color: css("--surface-1"), width: 2}},
+      hovertemplate: "Flight %{customdata[0]} · %{customdata[2]}<br>%{customdata[1]}<br>%{x:,} kg · %{customdata[3]}<extra></extra>"
+    };
+  });
+  const n = rows.length, k = rows.filter(d => d.c === 1).length;
+  document.getElementById("readout").textContent = n ? `${k} of ${n} landed (${pct(k / n)})` : "No launches in this range";
+  Plotly.react("scatter", traces, base({
+    margin: {l: 92, r: 16, t: 10, b: 44},
+    xaxis: Object.assign(base().xaxis, {title: {text: "Payload mass (kg)", font: {size: 13}}, range: [-300, 10200], tickformat: ",", dtick: 2000}),
+    yaxis: Object.assign(base().yaxis, {range: [-0.45, 1.45], tickvals: [0, 1], ticktext: ["Not landed", "Landed"], showgrid: false}),
+    hovermode: "closest"
+  }), CFG);
+  fillTable("scatter-table", ["Flight", "Site", "Booster", "Payload (kg)", "Outcome"],
+    rows.slice().sort((a, b) => a.f - b.f).map(d => [d.f, d.s, d.b, d.m.toLocaleString(), d.c ? "Landed" : "Not landed"]));
+}
+
+function drawOrbit() {
+  const rows = ORBITS.slice().sort((a, b) => (a[1] / a[2]) - (b[1] / b[2]) || b[2] - a[2]);
+  const L = css("--landed");
+  Plotly.react("orbit", [{
+    type: "bar", orientation: "h",
+    y: rows.map(r => r[0]), x: rows.map(r => r[1] / r[2]),
+    text: rows.map(r => `${pct(r[1] / r[2])}  (${r[1]}/${r[2]})`), textposition: "outside", cliponaxis: false,
+    textfont: {color: css("--text-primary"), size: 12},
+    marker: {color: rows.map(r => r[2] === 1 ? css("--muted-bar") : L),
+             pattern: {shape: rows.map(r => r[2] === 1 ? "/" : ""), fgcolor: L, size: 6, solidity: 0.25},
+             cornerradius: 4},
+    hovertemplate: "%{y}: %{x:.0%} landed<br>%{customdata} launches<extra></extra>",
+    customdata: rows.map(r => r[2])
+  }], base({
+    margin: {l: 56, r: 24, t: 10, b: 36},
+    xaxis: Object.assign(base().xaxis, {range: [0, 1.38], tickformat: ".0%", tickvals: [0, 0.25, 0.5, 0.75, 1]}),
+    yaxis: Object.assign(base().yaxis, {showgrid: false}),
+    bargap: 0.35
+  }), CFG);
+  fillTable("orbit-table", ["Orbit", "Landed", "Launches", "Rate"], rows.slice().reverse().map(r => [r[0], r[1], r[2], pct(r[1] / r[2])]));
+}
+
+function drawModels() {
+  const L = css("--landed"), O = css("--not-landed"), B = css("--baseline");
+  const names = MODELS.map(m => m[0]);
+  Plotly.react("models", [
+    {name: "Test accuracy (18 launches)", type: "bar", orientation: "h", y: names, x: MODELS.map(m => m[2]),
+     marker: {color: L, cornerradius: 4}, text: MODELS.map(m => `${pct(m[2])} (${m[3]}/18)`), textposition: "inside", insidetextanchor: "end",
+     textfont: {color: "#ffffff", size: 12},
+     hovertemplate: "%{y}<br>Test: %{x:.1%}<extra></extra>"},
+    {name: "Cross-validation accuracy", type: "scatter", mode: "markers", y: names, x: MODELS.map(m => m[1]),
+     marker: {color: O, size: 11, symbol: "diamond", line: {color: css("--surface-1"), width: 2}},
+     hovertemplate: "%{y}<br>Cross-validation: %{x:.1%}<extra></extra>"}
+  ], base({
+    showlegend: true, legend: {orientation: "h", x: 0, y: -0.16, font: {color: css("--text-secondary"), size: 12}},
+    margin: {l: 130, r: 16, t: 24, b: 60},
+    xaxis: Object.assign(base().xaxis, {range: [0.5, 1], tickformat: ".0%", dtick: 0.1}),
+    yaxis: Object.assign(base().yaxis, {showgrid: false, autorange: "reversed"}),
+    bargap: 0.45,
+    shapes: [{type: "line", x0: BASELINE, x1: BASELINE, yref: "paper", y0: 0, y1: 1, line: {color: B, width: 2, dash: "dash"}}],
+    annotations: [{x: BASELINE, yref: "paper", y: 1, yshift: 12, text: "Always “landed”: 66.7%", showarrow: false, xanchor: "left", font: {color: css("--text-secondary"), size: 12}}]
+  }), CFG);
+  fillTable("model-table", ["Model", "CV accuracy", "Test accuracy", "Correct of 18"], MODELS.map(m => [m[0], pct(m[1]), pct(m[2]), m[3]]));
+}
+
+function drawAll() { drawYear(); drawScatter(); drawOrbit(); drawModels(); }
+["site", "pmin", "pmax"].forEach(id => document.getElementById(id).addEventListener("input", drawScatter));
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+drawAll();
+</script>
+</body>
+</html>

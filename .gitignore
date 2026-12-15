@@ -1,0 +1,14 @@
+# Slides and report: kept locally, not published
+docs/*.pptx
+docs/*.pdf
+
+# Office lock files (created while a deck or document is open)
+~$*
+
+# Python and Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Default output folder of src/make_capstone_figures.py
+figures_slides_35_41/
